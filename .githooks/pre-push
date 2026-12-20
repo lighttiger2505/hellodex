@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Block the push unless local CI checks pass. Skip with `git push --no-verify`.
+# The checks run on the working tree, so it must match HEAD.
+# shortcut: pushing a ref other than HEAD is still checked against HEAD; check out the pushed SHA if that becomes common.
+if [ -n "$(git status --porcelain)" ]; then
+  echo "pre-push: commit or stash your changes first; checks run on the working tree." >&2
+  exit 1
+fi
+exec "$(git rev-parse --show-toplevel)/scripts/check.sh"
