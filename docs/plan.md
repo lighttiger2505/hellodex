@@ -98,8 +98,8 @@ pnpm cf-preview
 │   │   └── $lang.tsx             # 国ごとの壁紙作成（head を国ごとに出す）
 │   ├── data/
 │   │   ├── phrases.ts            # P（カテゴリ付き）
+│   │   ├── languages.ts          # 全言語のメタ情報（一覧・地域・読み込み関数）
 │   │   ├── languages/
-│   │   │   ├── index.ts          # 全言語のメタ情報（一覧・地域・読み込み関数）
 │   │   │   ├── th.ts             # 1 言語 1 ファイル：フレーズの訳
 │   │   │   └── ...
 │   │   ├── regions.ts            # 地域（東アジア、東南アジア、ヨーロッパ…）
@@ -150,7 +150,7 @@ export type PhraseKey = (typeof PHRASES)[number]["key"]
 export type PhraseCategory = "greeting" | "shopping" | "dining" | "trouble" // 例。増やしてよい
 export type Phrase = { key: string; label: string; category: PhraseCategory; isDefault: boolean }
 
-// src/data/languages/index.ts — 一覧に必要な情報だけ。訳は持たない
+// src/data/languages.ts — 一覧に必要な情報だけ。訳は持たない
 export type LanguageMeta = {
   id: LangId
   name: string      // 日本語の国名
@@ -158,8 +158,8 @@ export type LanguageMeta = {
   native: string    // 現地語での言語名
   color: string     // 「国の色」テーマの元の色
   region: RegionId  // 行き先一覧の地域分け
-  load: () => Promise<LanguagePhrases>  // () => import("./th").then(m => m.default)
 }
+// 訳は loadPhrases(id) で ./<id>.ts を動的 import して読む
 
 // src/data/languages/th.ts — 1 言語 1 ファイル
 export type PhraseText = { local: string; kana: string }
@@ -175,10 +175,10 @@ export type LanguagePhrases = {
 export type Device = { id: string; name: string; width: number; height: number }
 
 // src/data/themes.ts
-export type Theme = { id: ThemeId; name: string } & Partial<Palette>  // "country" は Language.color から生成
+export type Theme = { id: ThemeId; name: string; palette?: Palette }  // palette なし（"country"）は Language.color から生成
 ```
 
-- 一覧（`/`）はメタ情報だけで描画し、訳は `/$lang` のルートの loader で `load()` して読み込む。言語が増えてもバンドルが大きくならない
+- 一覧（`/`）はメタ情報だけで描画し、訳は `/$lang` のルートの loader で `loadPhrases(id)` して読み込む。言語が増えてもバンドルが大きくならない
 - `phrases` は `Partial` にして未翻訳を許す。`PhraseKey` 以外のキー（打ち間違い）は型でエラーになる
 - 機種は配列の添字ではなく `id`（例 `iphone-16`）で参照する。機種の追加・並べ替えで保存済みの設定が壊れないようにする
 
@@ -193,7 +193,7 @@ export type Theme = { id: ThemeId; name: string } & Partial<Palette>  // "countr
 未翻訳はテストを落とさない。`pnpm data:report`（`scripts/report-translations.ts`）で、言語ごとの未翻訳フレーズを一覧にする。
 
 ### 言語・フレーズの追加手順
-- **言語を追加する**：`languages/<id>.ts` を作り、`languages/index.ts` にメタ情報を 1 件足す
+- **言語を追加する**：`languages/<id>.ts` を作り、`languages.ts` にメタ情報を 1 件足す
 - **フレーズを追加する**：`phrases.ts` に 1 件足す。訳は言語ごとに少しずつ足してよい（`data:report` で残りを確認）
 - **翻訳のチェック**：基本的に AI で行う。追加・変更した訳は、別の AI セッションに逆翻訳とカタカナ読みの確認をさせてから PR に入れる。手順は CLAUDE.md に書く
 
@@ -313,9 +313,9 @@ type WallpaperSettings = {
 
 | # | 内容 | いつまでに |
 |---|---|---|
-| 1 | 言語 ID を今のままにするか（`cn` / `tw` / `vn` / `ge` などは国コードと言語コードが混ざっている）。URL になるので公開前に決める | Step 3 の前 |
+| 1 | ~~言語 ID~~ → ISO 3166-1 の国コードにそろえた（en→us、ko→kr。ほかは試作のまま） | 決定（Step 2） |
 | 2 | 翻訳とカタカナの AI チェック（HANDOFF §4-1, 2）。既存の 13 言語を §5 の手順で一度見直す | 公開前 |
-| 8 | フレーズのカテゴリと地域の分け方（名前と数） | Step 2 |
+| 8 | ~~カテゴリと地域~~ → カテゴリは あいさつ／買い物／食事／困ったとき、地域は 東アジア／東南アジア／ヨーロッパ／北米 | 決定（Step 2） |
 | 3 | タイ文字・ジョージア文字のフォントを実機で確認。足りなければ Web フォントを読み込んでから描画する | Step 3 |
 | 4 | iPhone / Android の壁紙設定手順の文言を最新 OS で確認 | Step 4 |
 | 5 | ドメインと商標（HANDOFF §4-4） | Step 6 の前 |

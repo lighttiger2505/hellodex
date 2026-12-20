@@ -16,6 +16,7 @@ Package manager is **pnpm** (Node 24 / pnpm 10 via `mise.toml`).
 - `pnpm build` — production build (does **not** type-check)
 - `pnpm typecheck` — `tsc --noEmit`
 - `pnpm test` — run all tests once (vitest). Single test: `pnpm vitest run src/path/to/file.test.ts`
+- `pnpm data:report` — list untranslated phrases per language
 - `pnpm lint` / `pnpm lint:fix` — oxlint (targets `src/`)
 - `pnpm format` / `pnpm format:check` — oxfmt (targets `src/`)
 - `scripts/check.sh` — run the CI steps locally (frozen install → lint → format:check → typecheck → test → build). A git `pre-push` hook (`.githooks/pre-push`, enabled by `pnpm install` via `prepare`) runs it on every push; skip with `git push --no-verify`.
@@ -25,7 +26,11 @@ Package manager is **pnpm** (Node 24 / pnpm 10 via `mise.toml`).
 
 - TanStack Start (React 19, SSR), file-based routes in `src/routes/`. Deployed to Cloudflare Workers.
 - Phase 1 is client-only: no DB, no auth, no server API. Settings live in localStorage.
-- Static data (languages, phrases, devices, themes) is defined in TypeScript under `src/data/`.
+- Static data (languages, phrases, devices, themes) is defined in TypeScript under `src/data/`. Relative imports there use `.ts` extensions so `scripts/*.ts` run on plain Node.
+  - Add a language: create `src/data/languages/<id>.ts` (id = ISO 3166-1 country code, it becomes the URL) and add its entry to `LANGUAGES` in `src/data/languages.ts`.
+  - Add a phrase: append it to `PHRASES` in `phrases.ts`. Languages may lack it for now; `pnpm data:report` lists untranslated phrases. In a language file, `null` means "not used in this language", a missing key means "not translated yet".
+  - Translations are checked by AI: have a separate session back-translate new or changed text and check the katakana before opening the PR.
+  - Never change an existing language, device or theme id: they are stored in users' settings (and language ids are URLs).
 - Styling: Tailwind CSS v4 (`src/styles.css`, no `tailwind.config`) with shadcn/ui tokens.
 
 ## Conventions
