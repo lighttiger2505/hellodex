@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hellodex</title>
+<meta name="claude:search" content="Hellodex（旅のあいさつ図鑑）。海外旅行先の国を選び、現地語の挨拶や定番フレーズとカタカナ読み・日本語訳を並べたチートシートを、スマートフォンのロック画面壁紙サイズのPNG画像として作るツール。機種サイズ、テーマ色、時計エリアの余白、載せるフレーズを選べる。旅行会話カード、フレーズ壁紙とも呼べる。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#12161d);--panel:light-dark(#ffffff,#1b212b);--ink:light-dark(#15181d,#eef0f3);--mute:light-dark(#5d6470,#9aa3b0);--line:light-dark(#dcd7cc,#2c3440);--acc:#1d4ed8;--acc-ink:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.1;margin:0}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 16px;margin-bottom:18px}
+header p{margin:0;color:var(--mute);font-size:15px}
+.app{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:860px){.app{grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start}.pv{position:sticky;top:16px;order:2}}
+.pv{display:flex;flex-direction:column;align-items:center;gap:12px}
+.phone{position:relative;border-radius:34px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.28);background:#000;height:min(72vh,720px);aspect-ratio:var(--ar,0.461)}
+.phone img{display:block;width:100%;height:100%;-webkit-touch-callout:default;user-select:auto}
+.guide{position:absolute;left:0;right:0;border:1.5px dashed rgba(255,255,255,.7);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.25);pointer-events:none;text-shadow:0 1px 2px #000}
+.guide.top{top:0;border-top:0}.guide.bot{bottom:0;border-bottom:0}
+.phone.noguide .guide{display:none}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.hint{font-size:13px;color:var(--mute);text-align:center;margin:0;max-width:420px}
+</style>
+<div class="wrap">
+<header>
+  <h1>Hellodex</h1>
+  <p>旅のあいさつ図鑑。行き先を選ぶと、現地の挨拶をロック画面用の画像にします。</p>
+</header>
+<div class="app">
+  <section class="pv" aria-label="プレビュー">
+    <div class="phone" id="phone">
+      <img id="out" alt="壁紙プレビュー">
+      <div class="guide top" id="gTop">時計エリア（空けておく）</div>
+      <div class="guide bot" id="gBot">ボタンエリア</div>
+    </div>
+    <div class="actions">
+      <button class="btn pri" id="save" type="button">画像を保存</button>
+      <button class="btn" id="tglGuide" type="button" aria-pressed="true">ガイド線を隠す</button>
+    </div>
+    <p class="hint" id="hint">保存できない場合は、プレビュー画像を長押しして「写真に保存」。写真アプリから壁紙に設定できます。ガイド線は画像に入りません。</p>
+  </section>
+
+<style>
+.ctl{display:flex;flex-direction:column;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font-size:15px;margin:0 0 10px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;line-height:1.2}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.row label{font-size:14px;color:var(--mute)}
+select{min-height:44px;font-size:16px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
+.sl output{text-align:end;color:var(--mute)}
+.sw{display:flex;gap:8px;align-items:center;font-size:14px;min-height:36px;cursor:pointer}
+.sw input{width:20px;height:20px;accent-color:var(--acc)}
+.mini{display:flex;gap:8px;margin-top:10px}
+.mini button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:13px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+</style>
+  <section class="ctl" aria-label="設定">
+    <div class="card">
+      <h2>行き先</h2>
+      <div class="chips" id="countries"></div>
+    </div>
+    <div class="card">
+      <h2>載せるフレーズ <span id="cnt" style="font-weight:400;color:var(--mute)"></span></h2>
+      <div class="chips" id="phrases"></div>
+      <div class="mini"><button type="button" id="allOn">すべて</button><button type="button" id="basic">基本だけ</button></div>
+      <p class="note">カタカナ読みは目安です。声調や細かい発音は現地で真似してみてください。</p>
+    </div>
+    <div class="card">
+      <h2>見た目</h2>
+      <div class="chips" id="themes"></div>
+      <div style="height:12px"></div>
+      <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
+        <label for="device">機種サイズ</label>
+        <select id="device"></select>
+      </div>
+      <div style="height:12px"></div>
+      <div class="sl"><label for="top">上の余白</label><input type="range" id="top" min="10" max="45" step="1"><output id="topV"></output></div>
+      <div class="sl"><label for="bot">下の余白</label><input type="range" id="bot" min="4" max="30" step="1"><output id="botV"></output></div>
+      <div style="height:6px"></div>
+      <label class="sw"><input type="checkbox" id="kana"> カタカナ読みを表示</label>
+      <label class="sw"><input type="checkbox" id="ja"> 日本語訳を表示</label>
+    </div>
+  </section>
+</div>
+</div>
+<canvas id="cv" hidden></canvas>
+
+<script>
+{
+const P=[
+ ["hello","こんにちは",1],["thanks","ありがとう",1],["excuse","すみません（呼びかけ）",1],["sorry","ごめんなさい",0],
+ ["please","お願いします",0],["yes","はい",1],["no","いいえ",1],["bye","さようなら",1],
+ ["howmuch","いくらですか？",1],["toilet","トイレはどこ？",1],["check","お会計お願いします",1],["delicious","おいしい！",1],
+ ["english","英語は話せますか？",0],["cheers","乾杯！",0],["nounder","わかりません",1]
+];
+// [local, kana]
+const L={
+en:{name:"英語（米国・英国など）",flag:"🇺🇸",native:"English",col:"#1f3a8a",d:{
+ hello:["Hello","ハロー"],thanks:["Thank you","サンキュー"],excuse:["Excuse me","エクスキューズ ミー"],sorry:["I'm sorry","アイム ソーリー"],
+ please:["Please","プリーズ"],yes:["Yes","イエス"],no:["No","ノー"],bye:["Goodbye","グッバイ"],
+ howmuch:["How much is this?","ハウ マッチ イズ ディス"],toilet:["Where is the restroom?","ウェア イズ ザ レストルーム"],check:["Check, please.","チェック プリーズ"],
+ delicious:["Delicious!","デリシャス"],english:null,cheers:["Cheers!","チアーズ"],nounder:["I don't understand.","アイ ドント アンダスタンド"]}},
+ko:{name:"韓国",flag:"🇰🇷",native:"한국어",col:"#0e4a8a",d:{
+ hello:["안녕하세요","アンニョンハセヨ"],thanks:["감사합니다","カムサハムニダ"],excuse:["저기요","チョギヨ"],sorry:["죄송합니다","チェソンハムニダ"],
+ please:["부탁합니다","プタカムニダ"],yes:["네","ネ"],no:["아니요","アニヨ"],bye:["안녕히 계세요","アンニョンヒ ケセヨ"],
+ howmuch:["얼마예요?","オルマエヨ"],toilet:["화장실이 어디예요?","ファジャンシリ オディエヨ"],check:["계산해 주세요","ケサネ ジュセヨ"],
+ delicious:["맛있어요","マシッソヨ"],english:["영어 할 수 있어요?","ヨンオ ハル ス イッソヨ"],cheers:["건배","コンベ"],nounder:["이해 못 했어요","イヘ モッテッソヨ"]}},
+cn:{name:"中国",flag:"🇨🇳",native:"普通话",col:"#a3161c",d:{
+ hello:["你好","ニーハオ"],thanks:["谢谢","シエシエ"],excuse:["请问","チンウェン"],sorry:["对不起","ドゥイブチー"],
+ please:["麻烦你","マーファン ニー"],yes:["对","ドゥイ"],no:["不是","ブーシー"],bye:["再见","ザイジエン"],
+ howmuch:["多少钱？","ドゥオシャオ チエン"],toilet:["厕所在哪里？","ツォースオ ザイ ナーリ"],check:["买单","マイダン"],
+ delicious:["好吃！","ハオチー"],english:["你会说英语吗？","ニー ホイ シュオ インユー マ"],cheers:["干杯！","ガンベイ"],nounder:["听不懂","ティン ブ ドン"]}},
+tw:{name:"台湾",flag:"🇹🇼",native:"華語（繁體）",col:"#14532d",d:{
+ hello:["你好","ニーハオ"],thanks:["謝謝","シエシエ"],excuse:["請問","チンウェン"],sorry:["對不起","ドゥイブチー"],
+ please:["麻煩你","マーファン ニー"],yes:["對","ドゥイ"],no:["不是","ブーシー"],bye:["再見","ザイジエン"],
+ howmuch:["多少錢？","ドゥオシャオ チエン"],toilet:["廁所在哪裡？","ツォースオ ザイ ナーリ"],check:["結帳","ジエジャン"],
+ delicious:["好吃！","ハオチー"],english:["你會說英文嗎？","ニー ホイ シュオ インウェン マ"],cheers:["乾杯！","ガンベイ"],nounder:["聽不懂","ティン ブ ドン"]}},
+th:{name:"タイ",flag:"🇹🇭",native:"ภาษาไทย",col:"#2d2a7a",note:"ครับ（クラップ）は男性、ค่ะ/คะ（カー/カ）は女性",d:{
+ hello:["สวัสดีครับ/ค่ะ","サワッディー クラップ/カー"],thanks:["ขอบคุณครับ/ค่ะ","コープクン クラップ/カー"],excuse:["ขอโทษครับ/ค่ะ","コートート クラップ/カー"],sorry:null,
+ please:null,yes:["ใช่ครับ/ค่ะ","チャイ クラップ/カー"],no:["ไม่ใช่ครับ/ค่ะ","マイチャイ クラップ/カー"],bye:["ลาก่อนครับ/ค่ะ","ラーコーン クラップ/カー"],
+ howmuch:["เท่าไหร่ครับ/คะ","タオライ クラップ/カ"],toilet:["ห้องน้ำอยู่ที่ไหน","ホンナーム ユー ティーナイ"],check:["เช็คบิลครับ/ค่ะ","チェックビン クラップ/カー"],
+ delicious:["อร่อย!","アロイ"],english:["พูดภาษาอังกฤษได้ไหม","プート パーサー アンクリット ダイマイ"],cheers:["ชนแก้ว!","チョンケーオ"],nounder:["ไม่เข้าใจครับ/ค่ะ","マイ カオジャイ クラップ/カー"]}},
+vn:{name:"ベトナム",flag:"🇻🇳",native:"Tiếng Việt",col:"#9b1c1c",d:{
+ hello:["Xin chào","シン チャオ"],thanks:["Cảm ơn","カム オン"],excuse:["Em ơi!","エム オーイ"],sorry:["Xin lỗi","シン ローイ"],
+ please:["Làm ơn","ラム オン"],yes:["Vâng","ヴァン"],no:["Không","コン"],bye:["Tạm biệt","タム ビエット"],
+ howmuch:["Bao nhiêu tiền?","バオ ニエウ ティエン"],toilet:["Nhà vệ sinh ở đâu?","ニャー ヴェ シン オー ダウ"],check:["Tính tiền!","ティン ティエン"],
+ delicious:["Ngon quá!","ゴン クア"],english:["Bạn nói tiếng Anh được không?","バン ノイ ティエン アイン ドゥオック コン"],cheers:["Một, hai, ba, dô!","モッ ハイ バー ヨー"],nounder:["Tôi không hiểu","トイ コン ヒエウ"]}},
+id:{name:"インドネシア",flag:"🇮🇩",native:"Bahasa Indonesia",col:"#7f1d1d",d:{
+ hello:["Halo","ハロー"],thanks:["Terima kasih","トゥリマ カシ"],excuse:["Permisi","プルミシ"],sorry:["Maaf","マアフ"],
+ please:["Tolong","トロン"],yes:["Ya","ヤ"],no:["Tidak","ティダッ"],bye:["Sampai jumpa","サンパイ ジュンパ"],
+ howmuch:["Berapa harganya?","ブラパ ハルガニャ"],toilet:["Toilet di mana?","トイレッ ディ マナ"],check:["Minta bon","ミンタ ボン"],
+ delicious:["Enak!","エナッ"],english:["Bisa bahasa Inggris?","ビサ バハサ イングリス"],cheers:["Bersulang!","ブルスラン"],nounder:["Saya tidak mengerti","サヤ ティダッ ムングルティ"]}},
+fr:{name:"フランス",flag:"🇫🇷",native:"Français",col:"#1e3a8a",d:{
+ hello:["Bonjour","ボンジュール"],thanks:["Merci","メルシー"],excuse:["Excusez-moi","エクスキュゼ モワ"],sorry:["Pardon","パルドン"],
+ please:["S'il vous plaît","シル ヴ プレ"],yes:["Oui","ウィ"],no:["Non","ノン"],bye:["Au revoir","オ ルヴォワール"],
+ howmuch:["C'est combien ?","セ コンビヤン"],toilet:["Où sont les toilettes ?","ウ ソン レ トワレット"],check:["L'addition, s'il vous plaît","ラディシオン シル ヴ プレ"],
+ delicious:["C'est délicieux !","セ デリシュー"],english:["Vous parlez anglais ?","ヴ パルレ アングレ"],cheers:["Santé !","サンテ"],nounder:["Je ne comprends pas","ジュ ヌ コンプラン パ"]}},
+es:{name:"スペイン",flag:"🇪🇸",native:"Español",col:"#9a3412",d:{
+ hello:["Hola","オラ"],thanks:["Gracias","グラシアス"],excuse:["Disculpe","ディスクルペ"],sorry:["Lo siento","ロ シエント"],
+ please:["Por favor","ポル ファボール"],yes:["Sí","シ"],no:["No","ノ"],bye:["Adiós","アディオス"],
+ howmuch:["¿Cuánto cuesta?","クアント クエスタ"],toilet:["¿Dónde está el baño?","ドンデ エスタ エル バニョ"],check:["La cuenta, por favor","ラ クエンタ ポル ファボール"],
+ delicious:["¡Delicioso!","デリシオソ"],english:["¿Habla inglés?","アブラ イングレス"],cheers:["¡Salud!","サルー"],nounder:["No entiendo","ノ エンティエンド"]}},
+it:{name:"イタリア",flag:"🇮🇹",native:"Italiano",col:"#166534",d:{
+ hello:["Buongiorno","ボンジョルノ"],thanks:["Grazie","グラッツィエ"],excuse:["Scusi","スクーズィ"],sorry:["Mi dispiace","ミ ディスピアーチェ"],
+ please:["Per favore","ペル ファヴォーレ"],yes:["Sì","シ"],no:["No","ノ"],bye:["Arrivederci","アッリヴェデルチ"],
+ howmuch:["Quanto costa?","クアント コスタ"],toilet:["Dov'è il bagno?","ドヴェ イル バーニョ"],check:["Il conto, per favore","イル コント ペル ファヴォーレ"],
+ delicious:["Buonissimo!","ブオニッスィモ"],english:["Parla inglese?","パルラ イングレーゼ"],cheers:["Cin cin!","チン チン"],nounder:["Non capisco","ノン カピスコ"]}},
+de:{name:"ドイツ",flag:"🇩🇪",native:"Deutsch",col:"#27272a",d:{
+ hello:["Guten Tag","グーテン ターク"],thanks:["Danke","ダンケ"],excuse:["Entschuldigung","エントシュルディグング"],sorry:["Es tut mir leid","エス トゥート ミア ライト"],
+ please:["Bitte","ビッテ"],yes:["Ja","ヤー"],no:["Nein","ナイン"],bye:["Auf Wiedersehen","アウフ ヴィーダーゼーエン"],
+ howmuch:["Wie viel kostet das?","ヴィー フィール コステット ダス"],toilet:["Wo ist die Toilette?","ヴォー イスト ディー トワレッテ"],check:["Die Rechnung, bitte","ディー レヒヌング ビッテ"],
+ delicious:["Lecker!","レッカー"],english:["Sprechen Sie Englisch?","シュプレッヒェン ズィー エングリッシュ"],cheers:["Prost!","プロースト"],nounder:["Ich verstehe nicht","イッヒ フェアシュテーエ ニヒト"]}},
+fi:{name:"フィンランド",flag:"🇫🇮",native:"Suomi",col:"#16357a",d:{
+ hello:["Hei","ヘイ"],thanks:["Kiitos","キートス"],excuse:["Anteeksi","アンテークシ"],sorry:null,
+ please:null,yes:["Kyllä","キュッラ"],no:["Ei","エイ"],bye:["Näkemiin","ナケミーン"],
+ howmuch:["Paljonko tämä maksaa?","パルヨンコ タマ マクサー"],toilet:["Missä on vessa?","ミッサ オン ヴェッサ"],check:["Saisinko laskun?","サイシンコ ラスクン"],
+ delicious:["Herkullista!","ヘルクッリスタ"],english:["Puhutko englantia?","プフトコ エングランティア"],cheers:["Kippis!","キッピス"],nounder:["En ymmärrä","エン ユンマッラ"]}},
+ge:{name:"ジョージア",flag:"🇬🇪",native:"ქართული",col:"#8f1118",d:{
+ hello:["გამარჯობა","ガマルジョバ"],thanks:["მადლობა","マドロバ"],excuse:["უკაცრავად","ウカツラヴァド"],sorry:["ბოდიში","ボディシ"],
+ please:["თუ შეიძლება","トゥ シェイズレバ"],yes:["დიახ","ディアフ"],no:["არა","アラ"],bye:["ნახვამდის","ナフヴァムディス"],
+ howmuch:["რა ღირს?","ラ ギルス"],toilet:["სად არის ტუალეტი?","サド アリス トゥアレティ"],check:["ანგარიში, თუ შეიძლება","アンガリシ トゥ シェイズレバ"],
+ delicious:["გემრიელია!","ゲムリエリア"],english:["ინგლისური იცით?","イングリスリ イツィト"],cheers:["გაუმარჯოს!","ガウマルジョス"],nounder:["არ მესმის","アル メスミス"]}}
+};
+const DEV=[
+ ["iPhone 16 / 15 / 14 Pro",1179,2556],["iPhone 16 Pro",1206,2622],["iPhone 16 Pro Max",1320,2868],["iPhone 15 Pro Max / 16 Plus",1290,2796],
+ ["iPhone 13 / 14",1170,2532],["iPhone SE",750,1334],["Android（FHD+ 20:9）",1080,2400],["Pixel 9 Pro",1280,2856]
+];
+const TH=[
+ {id:"country",name:"国の色"},
+ {id:"night",name:"夜",bg:["#0b1220","#1a2740"],ink:"#f3f5f8",mute:"#9fb0c8",acc:"#7dd3fc",line:"rgba(255,255,255,.14)"},
+ {id:"paper",name:"白",bg:["#faf8f3","#eee9de"],ink:"#16181c",mute:"#6b6f76",acc:"#b4231d",line:"rgba(0,0,0,.12)"},
+ {id:"black",name:"黒",bg:["#000","#000"],ink:"#fff",mute:"#8c8c8c",acc:"#ffd54a",line:"rgba(255,255,255,.16)"}
+];
+const F='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans","Noto Sans Thai","Noto Sans Georgian",system-ui,sans-serif';
+const $=i=>document.getElementById(i);
+const def={c:"fi",th:"country",dev:0,top:30,bot:10,kana:true,ja:true,on:P.filter(p=>p[2]).map(p=>p[0]),guide:true};
+let S;
+function load(){let s={};try{s=JSON.parse(localStorage.getItem("gw1")||"{}")}catch(e){}return s}
+function persist(){try{localStorage.setItem("gw1",JSON.stringify(S))}catch(e){}}
+
+function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=x=>Math.round(k<0?x*(1+k):x+(255-x)*k);return `rgb(${f(r)},${f(g)},${f(b)})`}
+function theme(){const t=TH.find(x=>x.id===S.th)||TH[0];if(t.id!=="country")return t;const c=L[S.c].col;return{bg:[shade(c,-.15),shade(c,-.62)],ink:"#ffffff",mute:"rgba(255,255,255,.66)",acc:"#ffe08a",line:"rgba(255,255,255,.16)"}}
+
+function chips(el,items,isOn,onClick){
+  el.innerHTML="";
+  for(const it of items){const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=it.label;b.setAttribute("aria-pressed",isOn(it.id));b.onclick=()=>onClick(it.id);el.appendChild(b)}
+}
+function ui(){
+  chips($("countries"),Object.entries(L).map(([id,v])=>({id,label:v.flag+" "+v.name})),id=>id===S.c,id=>{S.c=id;ui();render()});
+  const d=L[S.c].d;
+  chips($("phrases"),P.filter(p=>d[p[0]]).map(p=>({id:p[0],label:p[1]})),id=>S.on.includes(id),id=>{S.on=S.on.includes(id)?S.on.filter(x=>x!==id):[...S.on,id];ui();render()});
+  const n=P.filter(p=>d[p[0]]&&S.on.includes(p[0])).length;$("cnt").textContent=`（${n}件）`;
+  chips($("themes"),TH.map(t=>({id:t.id,label:t.name})),id=>id===S.th,id=>{S.th=id;ui();render()});
+  $("device").value=S.dev;$("top").value=S.top;$("bot").value=S.bot;$("topV").textContent=S.top+"%";$("botV").textContent=S.bot+"%";
+  $("kana").checked=S.kana;$("ja").checked=S.ja;
+  $("phone").classList.toggle("noguide",!S.guide);$("tglGuide").textContent=S.guide?"ガイド線を隠す":"ガイド線を表示";$("tglGuide").setAttribute("aria-pressed",S.guide);
+}
+
+function fit(ctx,t,size,w,maxW){ctx.font=`${w} ${size}px ${F}`;const m=ctx.measureText(t).width;if(m>maxW){size*=maxW/m;ctx.font=`${w} ${size}px ${F}`}return size}
+
+let url=null,blob=null,pend=0;
+function render(){persist();cancelAnimationFrame(pend);pend=requestAnimationFrame(draw)}
+function draw(){
+  const [,W,H]=DEV[S.dev]||DEV[0];const cv=$("cv");cv.width=W;cv.height=H;const x=cv.getContext("2d");const t=theme();const lang=L[S.c];
+  $("phone").style.setProperty("--ar",W/H);$("gTop").style.height=S.top+"%";$("gBot").style.height=S.bot+"%";
+  const g=x.createLinearGradient(0,0,W*.3,H);g.addColorStop(0,t.bg[0]);g.addColorStop(1,t.bg[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+  const pad=W*.075,top=H*S.top/100,bot=H*(1-S.bot/100);
+  // header
+  const hs=W*.042;x.textBaseline="middle";x.textAlign="left";
+  x.fillStyle=t.ink;let hsz=fit(x,`${lang.flag}  ${lang.name}`,hs,700,(W-2*pad)*.62);x.fillText(`${lang.flag}  ${lang.name}`,pad,top+hs*.6);
+  x.fillStyle=t.mute;x.textAlign="right";fit(x,lang.native,hs*.8,500,(W-2*pad)*.36);x.fillText(lang.native,W-pad,top+hs*.6);
+  x.fillStyle=t.acc;x.fillRect(pad,top+hs*1.45,W*.12,Math.max(3,W*.004));
+  let y0=top+hs*2.3;
+  if(lang.note){x.textAlign="left";x.fillStyle=t.mute;const ns=fit(x,lang.note,hs*.58,400,W-2*pad);x.fillText(lang.note,pad,y0+ns*.4);y0+=ns*1.6}
+  const rows=P.filter(p=>lang.d[p[0]]&&S.on.includes(p[0]));
+  const n=Math.max(rows.length,1),rh=(bot-y0)/n,s=Math.min(rh,W*.21);
+  const labW=S.ja?(W-2*pad)*.3:0,gap=S.ja?W*.035:0,rx=pad+labW+gap,rw=W-pad-rx;
+  rows.forEach((p,i)=>{
+    const [loc,kana]=lang.d[p[0]];const cy=y0+rh*(i+.5);
+    if(i>0){x.fillStyle=t.line;x.fillRect(pad,y0+rh*i,W-2*pad,Math.max(1,W*.0015))}
+    if(S.ja){x.textAlign="left";x.fillStyle=t.mute;fit(x,p[1],s*.23,500,labW);x.fillText(p[1],pad,cy)}
+    x.textAlign="left";
+    if(S.kana){
+      let a=s*.4,b=s*.235;a=fit(x,loc,a,700,rw);const bh=a+b*1.15,ly=cy-bh/2+a/2;x.fillStyle=t.ink;x.fillText(loc,rx,ly);
+      x.fillStyle=t.acc;b=fit(x,kana,b,500,rw);x.fillText(kana,rx,ly+a/2+b*.7);
+    }else{x.fillStyle=t.ink;fit(x,loc,s*.46,700,rw);x.fillText(loc,rx,cy)}
+  });
+  cv.toBlob(b=>{if(!b)return;blob=b;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$("out").src=url},"image/png");
+}
+
+let dl=null;
+$("save").onclick=async()=>{
+  if(!blob)return;const [,W,H]=DEV[S.dev];const name=`greetings-${S.c}-${W}x${H}.png`;
+  if(dl){try{await dl.save({filename:name,data:blob});return}catch(e){if(e&&/declin|cancel|abort/i.test(String(e.code||e.name||e.message)))return}}
+  $("hint").textContent="この画面では直接保存できません。プレビュー画像を長押しして「写真に保存」してください。";
+};
+$("tglGuide").onclick=()=>{S.guide=!S.guide;ui();persist()};
+$("allOn").onclick=()=>{S.on=P.map(p=>p[0]);ui();render()};
+$("basic").onclick=()=>{S.on=["hello","thanks","excuse","yes","no","howmuch","toilet","check"];ui();render()};
+$("device").innerHTML=DEV.map((d,i)=>`<option value="${i}">${d[0]}（${d[1]}×${d[2]}）</option>`).join("");
+$("device").onchange=e=>{S.dev=+e.target.value;render()};
+$("top").oninput=e=>{S.top=+e.target.value;$("topV").textContent=S.top+"%";render()};
+$("bot").oninput=e=>{S.bot=+e.target.value;$("botV").textContent=S.bot+"%";render()};
+$("kana").onchange=e=>{S.kana=e.target.checked;render()};
+$("ja").onchange=e=>{S.ja=e.target.checked;render()};
+
+function start(d){
+  S=Object.assign({},def,load(),d&&d.S||{});if(!L[S.c])S.c=def.c;if(!DEV[S.dev])S.dev=0;
+  ui();(document.fonts?document.fonts.ready:Promise.resolve()).then(render);
+  window.claude?.hot?.snapshot?.(()=>({S}));
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+window.claude?.use?.("downloads").then(d=>{dl=d}).catch(()=>{});
+}
+</script>
+</body>
+</html>
