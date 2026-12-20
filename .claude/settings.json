@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "Running oxlint/oxfmt...",
+            "command": "f=$(jq -r '.tool_input.file_path // .tool_response.filePath // empty'); case \"$f\" in */src/*.ts|*/src/*.tsx|*/src/*.js|*/src/*.jsx) ;; *) exit 0 ;; esac; out=$(pnpm exec oxlint --fix \"$f\" 2>&1); code=$?; pnpm exec oxfmt --write \"$f\" >/dev/null 2>&1; if [ $code -ne 0 ]; then printf '%s\\n' \"$out\" >&2; exit 2; fi"
+          }
+        ]
+      }
+    ]
+  }
+}
