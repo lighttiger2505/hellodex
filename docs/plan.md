@@ -34,6 +34,9 @@
 | サーバ | Phase 1 は TanStack Start を Workers 上で SSR するだけ。DB と認証は Phase 3 で追加する |
 | ホスティング | Cloudflare Workers（`wrangler.jsonc` + `.github/workflows/deploy.yml`。DB migrate のステップはなし） |
 | データ定義 | 言語・フレーズ・機種・テーマは `src/data/*.ts` に型付きで定義する |
+| データの規模 | 言語 30〜50・フレーズ 30〜50 まで増える想定。言語は 1 言語 1 ファイルにし、開いたページの言語だけ読み込む |
+| 未翻訳 | フレーズを追加したとき、全言語の翻訳がそろっていなくてよい。未翻訳は画面に出さない。「載せない（`null`）」と「未翻訳（キーなし）」を区別する |
+| 翻訳のチェック | ネイティブチェックは基本的に AI で行う。データにチェック状態は持たせない |
 | 設定の保存 | localStorage に「国ごとの設定」と「共通の設定」を分けて保存する。後で DB に移しやすい形にする |
 | ログイン | ログインなしで全機能を使える。将来、ログインすると端末の間で同期・保存できる |
 | URL | `/` は行き先の選択画面、`/$lang`（例 `/th`）は国ごとの壁紙作成画面 |
@@ -67,6 +70,7 @@ neruto と違い、CI で `pnpm test` も実行する（データ検査テスト
 pnpm dev          # vite dev
 pnpm build        # vite build（型チェックも兼ねる）
 pnpm test         # vitest run
+pnpm data:report  # 言語ごとの未翻訳フレーズを一覧にする
 pnpm lint         # oxlint --threads=4 src/
 pnpm format       # oxfmt src
 pnpm format:check
@@ -93,8 +97,12 @@ pnpm cf-preview
 │   │   ├── index.tsx             # 行き先の選択
 │   │   └── $lang.tsx             # 国ごとの壁紙作成（head を国ごとに出す）
 │   ├── data/
-│   │   ├── phrases.ts            # P
-│   │   ├── languages.ts          # L
+│   │   ├── phrases.ts            # P（カテゴリ付き）
+│   │   ├── languages/
+│   │   │   ├── index.ts          # 全言語のメタ情報（一覧・地域・読み込み関数）
+│   │   │   ├── th.ts             # 1 言語 1 ファイル：フレーズの訳
+│   │   │   └── ...
+│   │   ├── regions.ts            # 地域（東アジア、東南アジア、ヨーロッパ…）
 │   │   ├── devices.ts            # DEV
 │   │   ├── themes.ts             # TH
 │   │   └── data.test.ts          # データ検査
@@ -115,6 +123,7 @@ pnpm cf-preview
 │   └── styles.css
 ├── .githooks/pre-push
 ├── scripts/check.sh
+├── scripts/report-translations.ts # 言語ごとの未翻訳フレーズを一覧にする
 ├── .github/workflows/{ci,deploy}.yml
 ├── .claude/settings.json         # PostToolUse: oxlint --fix / oxfmt
 ├── CLAUDE.md
@@ -132,21 +141,34 @@ pnpm cf-preview
 
 ```ts
 // src/data/phrases.ts
-export const PHRASE_KEYS = ["hello", "thanks", "excuse", "sorry", "please", "yes", "no", "bye",
-  "howmuch", "toilet", "check", "delicious", "english", "cheers", "nounder"] as const
-export type PhraseKey = (typeof PHRASE_KEYS)[number]
-export type Phrase = { key: PhraseKey; label: string; isDefault: boolean }
+// The array order is the display order (in the picker and on the wallpaper).
+export const PHRASES = [
+  { key: "hello", label: "こんにちは", category: "greeting", isDefault: true },
+  // ...
+] as const satisfies readonly Phrase[]
+export type PhraseKey = (typeof PHRASES)[number]["key"]
+export type PhraseCategory = "greeting" | "shopping" | "dining" | "trouble" // 例。増やしてよい
+export type Phrase = { key: string; label: string; category: PhraseCategory; isDefault: boolean }
 
-// src/data/languages.ts
-export type PhraseText = { local: string; kana: string }
-export type Language = {
+// src/data/languages/index.ts — 一覧に必要な情報だけ。訳は持たない
+export type LanguageMeta = {
   id: LangId
   name: string      // 日本語の国名
   flag: string      // 絵文字
   native: string    // 現地語での言語名
   color: string     // 「国の色」テーマの元の色
+  region: RegionId  // 行き先一覧の地域分け
+  load: () => Promise<LanguagePhrases>  // () => import("./th").then(m => m.default)
+}
+
+// src/data/languages/th.ts — 1 言語 1 ファイル
+export type PhraseText = { local: string; kana: string }
+export type LanguagePhrases = {
   note?: string     // タイ語の ครับ/ค่ะ の注記など
-  phrases: Record<PhraseKey, PhraseText | null>  // null = その言語では載せない
+  // key あり・値が PhraseText = 載せる
+  // key あり・値が null       = その言語では載せない（例：タイ語の「ごめんなさい」）
+  // key なし                  = まだ訳していない（画面に出さない）
+  phrases: Partial<Record<PhraseKey, PhraseText | null>>
 }
 
 // src/data/devices.ts
@@ -156,15 +178,24 @@ export type Device = { id: string; name: string; width: number; height: number }
 export type Theme = { id: ThemeId; name: string } & Partial<Palette>  // "country" は Language.color から生成
 ```
 
-- `phrases` を `Record<PhraseKey, ...>` にして、キーの抜けを型で検出する（`null` は明示的に書く）
+- 一覧（`/`）はメタ情報だけで描画し、訳は `/$lang` のルートの loader で `load()` して読み込む。言語が増えてもバンドルが大きくならない
+- `phrases` は `Partial` にして未翻訳を許す。`PhraseKey` 以外のキー（打ち間違い）は型でエラーになる
 - 機種は配列の添字ではなく `id`（例 `iphone-16`）で参照する。機種の追加・並べ替えで保存済みの設定が壊れないようにする
 
 ### データ検査テスト（`src/data/data.test.ts`）
-- 全言語が全フレーズのキーを持つ（`null` 含む）
+- 全言語のファイルが読み込め、メタ情報の `id` とファイル名が一致する
+- 既定 ON のフレーズは全言語で訳がある（`null` も可。キーなしは不可）。既定の壁紙が欠けないようにする
 - `null` でない値は `local` と `kana` が空文字でない
 - 既定 ON のフレーズがちょうど 8 個
-- `LangId` / `Device.id` / `ThemeId` に重複がない
+- `LangId` / `PhraseKey` / `RegionId` / `Device.id` / `ThemeId` に重複がない
 - `color` が `#rrggbb` 形式
+
+未翻訳はテストを落とさない。`pnpm data:report`（`scripts/report-translations.ts`）で、言語ごとの未翻訳フレーズを一覧にする。
+
+### 言語・フレーズの追加手順
+- **言語を追加する**：`languages/<id>.ts` を作り、`languages/index.ts` にメタ情報を 1 件足す
+- **フレーズを追加する**：`phrases.ts` に 1 件足す。訳は言語ごとに少しずつ足してよい（`data:report` で残りを確認）
+- **翻訳のチェック**：基本的に AI で行う。追加・変更した訳は、別の AI セッションに逆翻訳とカタカナ読みの確認をさせてから PR に入れる。手順は CLAUDE.md に書く
 
 ### localStorage（`src/lib/storage.ts`）
 キーは `hellodex:v1`。試作の `gw1` は引き継がない（公開前なので利用者がいない）。
@@ -187,7 +218,8 @@ type WallpaperSettings = {
 ```
 
 - 国のページを初めて開いたときは既定値で表示し、設定を変えたときに `entries[lang]` を作る
-- 読み込んだ値が壊れている・未知の ID を含むときは、その項目だけ既定値に戻す
+- 読み込んだ値が壊れている・未知の ID を含むときは、その項目だけ既定値に戻す。削除されたフレーズのキーは読み込み時に捨てる
+- 後から追加したフレーズは、保存済みの国では自動で ON にしない（ユーザーが作った壁紙を勝手に変えない）
 - SSR では localStorage を読めないため、初回は既定値で描画し、`useEffect` で読み込んでから差し替える
 
 ---
@@ -195,12 +227,13 @@ type WallpaperSettings = {
 ## 6. 画面とルーティング
 
 ### `/`（行き先の選択）
-- 国の一覧（国旗 + 国名）。設定を保存したことのある国には印を付ける（図鑑の予告）
+- 国の一覧（国旗 + 国名）を地域ごとに見出しを付けて並べる（30〜50 か国でも探せるように）。設定を保存したことのある国には印を付ける（図鑑の予告）
 - タイトル：「Hellodex｜旅のあいさつ待ち受け」
 
 ### `/$lang`（例 `/th`）
 - 試作の画面構成をそのまま移す：プレビュー（ガイド線付き）、保存ボタン、ガイド線の切替、フレーズの選択、見た目（テーマ・機種・余白・カタカナ／日本語訳の表示）
-- 行き先の切替は試作のチップ一覧を残し、押すと `/$lang` に遷移する
+- 行き先の切替は、試作のチップ一覧をやめて `/` に戻るリンクにする（言語が増えるとチップが画面を埋めるため）
+- フレーズの選択はカテゴリごとに見出しを付けて並べる。その言語で訳がある（キーあり・`null` でない）フレーズだけを出す
 - 未知の `lang` は 404（`notFound()`）
 - `head()` で国ごとに出す：
   - title：「タイ語のあいさつ待ち受け｜Hellodex」
@@ -239,10 +272,10 @@ type WallpaperSettings = {
 - **完了条件**：`pnpm dev` で空ページが開き、`scripts/check.sh` が通る
 
 ### Step 2：データの移植
-- `src/data/*.ts` に試作のデータを移し、型を付ける
-- `data.test.ts` を書く
+- `src/data/` に試作のデータを移し、型を付ける（言語は 1 言語 1 ファイル、フレーズにカテゴリ、言語に地域）
+- `data.test.ts` と `scripts/report-translations.ts` を書く
 - 既定 ON を 8 個にする
-- **完了条件**：`pnpm test` が通り、試作と件数（13 言語・15 フレーズ・8 機種・4 テーマ）が一致する
+- **完了条件**：`pnpm test` が通り、試作と件数（13 言語・15 フレーズ・8 機種・4 テーマ）が一致する。`pnpm data:report` で未翻訳が 0 件と出る
 
 ### Step 3：描画と画面
 - `draw.ts` を移植し、`/$lang` にプレビューと設定 UI を作る
@@ -281,7 +314,8 @@ type WallpaperSettings = {
 | # | 内容 | いつまでに |
 |---|---|---|
 | 1 | 言語 ID を今のままにするか（`cn` / `tw` / `vn` / `ge` などは国コードと言語コードが混ざっている）。URL になるので公開前に決める | Step 3 の前 |
-| 2 | 翻訳とカタカナのネイティブチェック（HANDOFF §4-1, 2） | 公開前 |
+| 2 | 翻訳とカタカナの AI チェック（HANDOFF §4-1, 2）。既存の 13 言語を §5 の手順で一度見直す | 公開前 |
+| 8 | フレーズのカテゴリと地域の分け方（名前と数） | Step 2 |
 | 3 | タイ文字・ジョージア文字のフォントを実機で確認。足りなければ Web フォントを読み込んでから描画する | Step 3 |
 | 4 | iPhone / Android の壁紙設定手順の文言を最新 OS で確認 | Step 4 |
 | 5 | ドメインと商標（HANDOFF §4-4） | Step 6 の前 |
