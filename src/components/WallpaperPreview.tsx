@@ -9,7 +9,7 @@ export function WallpaperPreview(
   props: WallpaperInput & { showGuide: boolean; onShowGuideChange: (show: boolean) => void },
 ) {
   const { meta, content, settings, size, showGuide, onShowGuideChange } = props
-  const [image, setImage] = useState<{ file: File; url: string }>()
+  const [image, setImage] = useState<{ file: File; url: string; input: WallpaperInput }>()
   const [guide, setGuide] = useState<{ open: boolean; platform: Platform }>({
     open: false,
     platform: "ios",
@@ -28,7 +28,8 @@ export function WallpaperPreview(
       await document.fonts.ready
       if (cancelled) return
       const canvas = (canvasRef.current ??= document.createElement("canvas"))
-      drawWallpaper(canvas, { meta, content, settings, size })
+      const input = { meta, content, settings, size }
+      drawWallpaper(canvas, input)
       const drawn = ++drawnRef.current
       canvas.toBlob((blob) => {
         // Show every finished image, even if the settings changed meanwhile, so that the
@@ -37,7 +38,7 @@ export function WallpaperPreview(
         shownRef.current = drawn
         const name = `hellodex-${meta.id}-${size.width}x${size.height}.png`
         const file = new File([blob], name, { type: "image/png" })
-        setImage({ file, url: URL.createObjectURL(file) })
+        setImage({ file, url: URL.createObjectURL(file), input })
       }, "image/png")
     })
     return () => {
@@ -57,6 +58,13 @@ export function WallpaperPreview(
   useEffect(() => {
     if (image) return () => URL.revokeObjectURL(image.url)
   }, [image])
+
+  // While a new image is being made, the shown one still has the previous settings.
+  const upToDate =
+    image?.input.meta === meta &&
+    image.input.content === content &&
+    image.input.settings === settings &&
+    image.input.size === size
 
   const handleSave = async () => {
     if (!image) return
@@ -100,7 +108,7 @@ export function WallpaperPreview(
         <Button
           ref={saveButtonRef}
           className="h-11 rounded-full px-5"
-          disabled={!image}
+          disabled={!upToDate}
           onClick={handleSave}
         >
           画像を保存
@@ -115,7 +123,7 @@ export function WallpaperPreview(
       </div>
       <p role="status" className="text-muted-foreground max-w-[420px] text-center text-[13px]">
         {saveFailed
-          ? "この画面では直接保存できません。プレビュー画像を長押しして、写真に保存してください。"
+          ? "この画面では直接保存できません。プレビュー画像を長押しして写真に保存するか、Safari や Chrome で開き直してください。"
           : "保存できない場合は、プレビュー画像を長押しして写真に保存してください。ガイド線は画像に入りません。"}
       </p>
       <SetWallpaperDialog

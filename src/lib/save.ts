@@ -1,4 +1,4 @@
-import type { Platform } from "#/lib/platform"
+import { isInAppBrowser, type Platform } from "#/lib/platform"
 
 export type SaveResult = "saved" | "cancelled" | "failed"
 
@@ -17,8 +17,8 @@ export async function saveImage(file: File, url: string, platform: Platform): Pr
       if (name === "AbortError" || name === "InvalidStateError") return "cancelled"
     }
   }
+  if (isInAppBrowser(navigator.userAgent, platform)) return "failed"
   const link = document.createElement("a")
-  if (!("download" in link)) return "failed"
   link.href = url
   link.download = file.name
   link.click()

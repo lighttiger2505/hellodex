@@ -42,7 +42,7 @@
 | URL | `/` は行き先の選択画面、`/$lang`（例 `/th`）は国ごとの壁紙作成画面 |
 | 見た目 | 試作の画面構成を Tailwind + shadcn で置き換え、細部だけ整える |
 | 既定フレーズ | 試作の「基本だけ」と同じ 8 個：hello / thanks / excuse / yes / no / howmuch / toilet / check |
-| 保存フロー | iPhone・iPad は `navigator.canShare({files})` が真なら share、偽なら `<a download>`、どちらも不可なら長押し案内。Android・PC は共有シートから端末に保存できないため、最初から `<a download>`。share のキャンセル（AbortError）は何もしない |
+| 保存フロー | iPhone・iPad は `navigator.canShare({files})` が真なら share、偽なら `<a download>`、アプリ内ブラウザで共有できなければ長押し案内。Android・PC は共有シートから端末に保存できないため、最初から `<a download>`。share のキャンセル（AbortError）は何もしない |
 | 設定手順の案内 | 保存後に `<dialog>`（shadcn Dialog）を開く。UA から iPhone / Android を推定して初期タブにし、両方を切り替えられる |
 | 開発の仕組み | CI（lint・format・build・test）、`.githooks/pre-push`、Claude の PostToolUse フック、英語の CLAUDE.md |
 | ドキュメント | 計画書と HANDOFF は日本語。README・CLAUDE.md・コードのコメントは英語 |
@@ -250,7 +250,7 @@ type WallpaperSettings = {
 2. iPhone・iPad で `navigator.canShare?.({ files: [file] })` が真なら `navigator.share({ files: [file] })`
    - `AbortError`（ユーザーがキャンセル）は何もしない
 3. それ以外（Android・PC を含む）は `<a download>` で保存する
-4. どちらも失敗したら、ヒントを「プレビュー画像を長押しして『写真に保存』」に変える
+4. アプリ内ブラウザ（LINE・Instagram など）はダウンロードを無視することがあるので、共有シートが使えなければダウンロードせず、ヒントを「長押しで保存するか、Safari や Chrome で開き直す」に変える
 5. 1〜3 が成功したら `SetWallpaperDialog` を開く
 
 ### 壁紙設定手順のダイアログ

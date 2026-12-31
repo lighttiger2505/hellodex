@@ -7,3 +7,10 @@ export function detectPlatform(nav: Pick<Navigator, "userAgent" | "maxTouchPoint
   if (/macintosh/i.test(nav.userAgent) && nav.maxTouchPoints > 1) return "ios"
   return "desktop"
 }
+
+// Browsers built into apps such as LINE or Instagram. Many of them ignore downloads without
+// an error. Android marks them with "; wv"; on iOS only real browsers send "Safari/".
+export function isInAppBrowser(userAgent: string, platform: Platform): boolean {
+  if (platform === "android") return /; wv\)/.test(userAgent)
+  return platform === "ios" && !userAgent.includes("Safari/")
+}
