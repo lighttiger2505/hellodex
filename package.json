@@ -15,7 +15,8 @@
     "lint:fix": "oxlint --threads=4 --fix src/",
     "format": "oxfmt src",
     "format:check": "oxfmt --check src",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "data:report": "node scripts/report-translations.ts"
   },
   "dependencies": {
     "@tanstack/react-router": "1.170.15",
