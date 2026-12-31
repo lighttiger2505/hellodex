@@ -3,9 +3,15 @@ import { Link, createFileRoute } from "@tanstack/react-router"
 import { CheckIcon } from "lucide-react"
 import { LANGUAGES } from "#/data/languages.ts"
 import { REGIONS } from "#/data/regions.ts"
+import { pageMeta, SITE_DESCRIPTION, SITE_TITLE } from "#/lib/seo"
 import { loadState, type StoredState } from "#/lib/storage"
 
-export const Route = createFileRoute("/")({ component: Home })
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: pageMeta({ title: SITE_TITLE, description: SITE_DESCRIPTION, path: "/" }),
+  }),
+  component: Home,
+})
 
 function Home() {
   const [entries, setEntries] = useState<StoredState["entries"]>({})
