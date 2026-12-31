@@ -1,5 +1,6 @@
 import { HeadContent, Link, Scripts, createRootRoute } from "@tanstack/react-router"
 
+import { SITE_TITLE } from "#/lib/seo"
 import appCss from "#/styles.css?url"
 
 export const Route = createRootRoute({
@@ -7,9 +8,17 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Hellodex｜旅のあいさつ待ち受け" },
+      { title: SITE_TITLE },
+      { property: "og:site_name", content: "Hellodex" },
+      { property: "og:type", content: "website" },
+      { property: "og:locale", content: "ja_JP" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+    ],
   }),
   shellComponent: RootDocument,
   notFoundComponent: NotFound,

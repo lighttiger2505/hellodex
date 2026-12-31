@@ -236,9 +236,9 @@ type WallpaperSettings = {
 - フレーズの選択はカテゴリごとに見出しを付けて並べる。その言語で訳がある（キーあり・`null` でない）フレーズだけを出す
 - 未知の `lang` は 404（`notFound()`）
 - `head()` で国ごとに出す：
-  - title：「タイ語のあいさつ待ち受け｜Hellodex」
+  - title：「タイのあいさつ待ち受け｜Hellodex」（ID と画面の表示に合わせて国名にする）
   - description：その国の代表フレーズを含めた文
-  - `og:title` / `og:description` / `og:url` / `og:image`（Phase 1 は共通の `og.png`）
+  - `og:title` / `og:description` / `og:url` / `og:image`（Phase 1 は共通の `og.png`）。絶対 URL はリクエストのドメインから作る（ドメインが未定のため）
 
 ### 描画
 - 試作の `draw()` / `fit()` / `shade()` を `src/lib/draw.ts` に移す。canvas と設定を受け取り、DOM には触らない純粋な関数にする

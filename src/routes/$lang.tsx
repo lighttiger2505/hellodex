@@ -5,6 +5,7 @@ import { PhrasePicker } from "#/components/PhrasePicker"
 import { WallpaperPreview } from "#/components/WallpaperPreview"
 import { DEVICES } from "#/data/devices.ts"
 import { LANGUAGES, loadPhrases } from "#/data/languages.ts"
+import { languagePage, pageMeta } from "#/lib/seo"
 import {
   DEFAULT_COMMON,
   DEFAULT_SETTINGS,
@@ -21,6 +22,9 @@ export const Route = createFileRoute("/$lang")({
     if (!meta) throw notFound()
     return { meta, content: await loadPhrases(meta.id) }
   },
+  // No loaderData: the page was not found.
+  head: ({ loaderData }) =>
+    loaderData ? { meta: pageMeta(languagePage(loaderData.meta, loaderData.content)) } : {},
   component: LanguagePage,
 })
 
