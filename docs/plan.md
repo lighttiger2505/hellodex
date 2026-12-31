@@ -42,7 +42,7 @@
 | URL | `/` は行き先の選択画面、`/$lang`（例 `/th`）は国ごとの壁紙作成画面 |
 | 見た目 | 試作の画面構成を Tailwind + shadcn で置き換え、細部だけ整える |
 | 既定フレーズ | 試作の「基本だけ」と同じ 8 個：hello / thanks / excuse / yes / no / howmuch / toilet / check |
-| 保存フロー | `navigator.canShare({files})` が真なら share、偽なら `<a download>`、どちらも不可なら長押し案内。share のキャンセル（AbortError）は何もしない |
+| 保存フロー | iPhone・iPad は `navigator.canShare({files})` が真なら share、偽なら `<a download>`、どちらも不可なら長押し案内。Android・PC は共有シートから端末に保存できないため、最初から `<a download>`。share のキャンセル（AbortError）は何もしない |
 | 設定手順の案内 | 保存後に `<dialog>`（shadcn Dialog）を開く。UA から iPhone / Android を推定して初期タブにし、両方を切り替えられる |
 | 開発の仕組み | CI（lint・format・build・test）、`.githooks/pre-push`、Claude の PostToolUse フック、英語の CLAUDE.md |
 | ドキュメント | 計画書と HANDOFF は日本語。README・CLAUDE.md・コードのコメントは英語 |
@@ -247,15 +247,15 @@ type WallpaperSettings = {
 
 ### 保存（`src/lib/save.ts`）
 1. canvas から PNG の `Blob` を作り、`File`（`hellodex-<lang>-<W>x<H>.png`）にする
-2. `navigator.canShare?.({ files: [file] })` が真なら `navigator.share({ files: [file] })`
+2. iPhone・iPad で `navigator.canShare?.({ files: [file] })` が真なら `navigator.share({ files: [file] })`
    - `AbortError`（ユーザーがキャンセル）は何もしない
-3. 偽なら `<a download>` で保存する
+3. それ以外（Android・PC を含む）は `<a download>` で保存する
 4. どちらも失敗したら、ヒントを「プレビュー画像を長押しして『写真に保存』」に変える
 5. 1〜3 が成功したら `SetWallpaperDialog` を開く
 
 ### 壁紙設定手順のダイアログ
-- iPhone：「画像を保存」→ 写真アプリ → 共有 → 「壁紙に設定」（※ 手順は最新の iOS で実機確認）
-- Android：ギャラリー/フォト → メニュー → 「壁紙に設定」→「ロック画面」（機種差が大きいので要約に留める）
+- iPhone：設定 → 壁紙 → 新しい壁紙を追加 → 写真 → 追加（[Apple の公式手順](https://support.apple.com/ja-jp/102638)。実機でも確認する）
+- Android：ホーム画面を長押し → 壁紙とスタイル → その他の壁紙 → マイフォト（[Android 公式の Pixel の例](https://www.android.com/intl/ja_jp/articles/74/)。機種差があることを添える）
 - UA から初期タブを選ぶ。PC の場合は iPhone を初期タブにする
 
 ---
