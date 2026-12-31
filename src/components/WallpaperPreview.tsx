@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "#/components/ui/button"
 import { drawWallpaper, type WallpaperInput } from "#/lib/draw"
 
@@ -8,15 +8,25 @@ export function WallpaperPreview(
   const { meta, content, settings, size, showGuide, onShowGuideChange } = props
   const [url, setUrl] = useState<string>()
 
+  // One reused canvas: iOS Safari limits the total canvas memory of a page.
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const drawnRef = useRef(0)
+  const shownRef = useRef(0)
+
   useEffect(() => {
     let cancelled = false
     const frame = requestAnimationFrame(async () => {
       await document.fonts.ready
       if (cancelled) return
-      const canvas = document.createElement("canvas")
+      const canvas = (canvasRef.current ??= document.createElement("canvas"))
       drawWallpaper(canvas, { meta, content, settings, size })
+      const drawn = ++drawnRef.current
       canvas.toBlob((blob) => {
-        if (blob && !cancelled) setUrl(URL.createObjectURL(blob))
+        // Show every finished image, even if the settings changed meanwhile, so that the
+        // preview keeps moving while a slider is dragged. Only older images are skipped.
+        if (!blob || drawn < shownRef.current) return
+        shownRef.current = drawn
+        setUrl(URL.createObjectURL(blob))
       }, "image/png")
     })
     return () => {
@@ -24,6 +34,14 @@ export function WallpaperPreview(
       cancelAnimationFrame(frame)
     }
   }, [meta, content, settings, size])
+
+  // Ignore images that finish after leaving the page.
+  useEffect(() => {
+    shownRef.current = 0
+    return () => {
+      shownRef.current = Infinity
+    }
+  }, [])
 
   useEffect(() => {
     if (url) return () => URL.revokeObjectURL(url)

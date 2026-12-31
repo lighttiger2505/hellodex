@@ -59,12 +59,22 @@ describe("save", () => {
   beforeEach(() => localStorage.clear())
 
   it("keeps the settings of each language and the common ones apart", () => {
-    saveEntry("th", { ...DEFAULT_SETTINGS, themeId: "night" })
-    saveEntry("fi", { ...DEFAULT_SETTINGS, showKana: false })
+    saveEntry("th", { themeId: "night" })
+    saveEntry("fi", { showKana: false })
     saveCommon({ deviceId: "iphone-se", showGuide: false })
     const state = loadState()
     expect(state.common).toEqual({ deviceId: "iphone-se", showGuide: false })
     expect(state.entries.th).toMatchObject({ themeId: "night", showKana: true })
     expect(state.entries.fi).toMatchObject({ themeId: "country", showKana: false })
+  })
+
+  it("changes only the given fields", () => {
+    saveCommon({ deviceId: "pixel-9-pro" })
+    saveCommon({ showGuide: false })
+    saveEntry("th", { themeId: "night" })
+    saveEntry("th", { topPercent: 40 })
+    const state = loadState()
+    expect(state.common).toEqual({ deviceId: "pixel-9-pro", showGuide: false })
+    expect(state.entries.th).toMatchObject({ themeId: "night", topPercent: 40 })
   })
 })

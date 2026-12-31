@@ -113,13 +113,20 @@ function saveState(state: StoredState) {
   }
 }
 
-// Both savers re-read the storage first, to keep what another tab has saved.
-export function saveEntry(id: LangId, settings: WallpaperSettings) {
+// Both savers merge only the changed fields into the stored state, to keep what another
+// tab has saved.
+export function saveEntry(id: LangId, patch: Partial<WallpaperSettings>) {
   const state = loadState()
-  state.entries[id] = { ...settings, updatedAt: new Date().toISOString() }
+  state.entries[id] = {
+    ...DEFAULT_SETTINGS,
+    ...state.entries[id],
+    ...patch,
+    updatedAt: new Date().toISOString(),
+  }
   saveState(state)
 }
 
-export function saveCommon(common: CommonSettings) {
-  saveState({ ...loadState(), common })
+export function saveCommon(patch: Partial<CommonSettings>) {
+  const state = loadState()
+  saveState({ ...state, common: { ...state.common, ...patch } })
 }

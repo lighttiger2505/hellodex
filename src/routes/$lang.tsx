@@ -42,14 +42,12 @@ function WallpaperEditor() {
   }, [meta.id])
 
   const updateSettings = (patch: Partial<WallpaperSettings>) => {
-    const next = { ...settings, ...patch }
-    setSettings(next)
-    saveEntry(meta.id, next)
+    setSettings((prev) => ({ ...prev, ...patch }))
+    saveEntry(meta.id, patch)
   }
   const updateCommon = (patch: Partial<CommonSettings>) => {
-    const next = { ...common, ...patch }
-    setCommon(next)
-    saveCommon(next)
+    setCommon((prev) => ({ ...prev, ...patch }))
+    saveCommon(patch)
   }
 
   return (
