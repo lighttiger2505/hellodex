@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hellodex",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // @cloudflare/vite-plugin adds the static assets of the build.
+  "main": "@tanstack/react-start/server-entry",
+}

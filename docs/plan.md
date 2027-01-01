@@ -61,7 +61,7 @@ neruto（`~/src/github.com/lighttiger2505/neruto`）から流用するものと�
 | サーバ | — | oRPC、Drizzle、libSQL、MCP SDK、TanStack Query・Form、zod（必要になったら追加） |
 | 品質 | oxlint（`.oxlintrc.json`）、oxfmt（`.oxfmtrc.json`、`semi: false`）、Vitest + jsdom + Testing Library | — |
 | 型 | `tsconfig.json`（strict、`noUnusedLocals` など neruto と同じ） | — |
-| デプロイ | `wrangler.jsonc`、`cf-deploy` / `cf-preview` スクリプト、`deploy.yml` | `db:migrate` ステップ、`DATABASE_*` secret |
+| デプロイ | `wrangler.jsonc`、`cf-deploy` スクリプト、`deploy.yml` | `db:migrate` ステップ、`DATABASE_*` secret、`DEPLOY_TARGET` の切替（Node 専用の依存がないので、開発・CI・本番とも workerd で動かす） |
 
 neruto と違い、CI で `pnpm test` も実行する（データ検査テストを CI で止めるため）。
 
@@ -74,8 +74,8 @@ pnpm data:report  # 言語ごとの未翻訳フレーズを一覧にする
 pnpm lint         # oxlint --threads=4 src/
 pnpm format       # oxfmt src
 pnpm format:check
-pnpm cf-deploy    # DEPLOY_TARGET=cloudflare vite build && wrangler deploy
-pnpm cf-preview
+pnpm preview      # 本番ビルドを workerd（Workers と同じ実行環境）で動かす
+pnpm cf-deploy    # vite build && wrangler deploy
 ```
 
 ---
@@ -318,6 +318,6 @@ type WallpaperSettings = {
 | 8 | ~~カテゴリと地域~~ → カテゴリは あいさつ／買い物／食事／困ったとき、地域は 東アジア／東南アジア／ヨーロッパ／北米 | 決定（Step 2） |
 | 3 | タイ文字・ジョージア文字のフォントを実機で確認。足りなければ Web フォントを読み込んでから描画する | Step 3 |
 | 4 | iPhone / Android の壁紙設定手順の文言を最新 OS で確認 | Step 4 |
-| 5 | ドメインと商標（HANDOFF §4-4） | Step 6 の前 |
+| 5 | ドメインと商標（HANDOFF §4-4）。まず `workers.dev` で公開する | 独自ドメインに移す前 |
 | 6 | 国ごとの OGP 画像を作るか（Phase 1 は共通画像） | 公開後に判断 |
 | 7 | 地域差（スペイン語、ポルトガル語、中国語）の扱い（HANDOFF §4-3） | Phase 1 の範囲外 |
