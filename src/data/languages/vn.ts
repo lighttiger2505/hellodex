@@ -5,7 +5,7 @@ const phrases: LanguagePhrases = {
     hello: { local: "Xin chào", kana: "シン チャオ" },
     thanks: { local: "Cảm ơn", kana: "カム オン" },
     excuse: { local: "Em ơi!", kana: "エム オーイ" },
-    sorry: { local: "Xin lỗi", kana: "シン ローイ" },
+    sorry: { local: "Xin lỗi", kana: "シン ロイ" },
     please: { local: "Làm ơn", kana: "ラム オン" },
     yes: { local: "Vâng", kana: "ヴァン" },
     no: { local: "Không", kana: "コン" },
@@ -13,7 +13,7 @@ const phrases: LanguagePhrases = {
     howmuch: { local: "Bao nhiêu tiền?", kana: "バオ ニエウ ティエン" },
     toilet: { local: "Nhà vệ sinh ở đâu?", kana: "ニャー ヴェ シン オー ダウ" },
     check: { local: "Tính tiền!", kana: "ティン ティエン" },
-    delicious: { local: "Ngon quá!", kana: "ゴン クア" },
+    delicious: { local: "Ngon quá!", kana: "ゴン クアー" },
     english: {
       local: "Bạn nói tiếng Anh được không?",
       kana: "バン ノイ ティエン アイン ドゥオック コン",

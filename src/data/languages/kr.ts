@@ -16,7 +16,7 @@ const phrases: LanguagePhrases = {
     delicious: { local: "맛있어요", kana: "マシッソヨ" },
     english: { local: "영어 할 수 있어요?", kana: "ヨンオ ハル ス イッソヨ" },
     cheers: { local: "건배", kana: "コンベ" },
-    nounder: { local: "이해 못 했어요", kana: "イヘ モッテッソヨ" },
+    nounder: { local: "이해 못 했어요", kana: "イヘ モテッソヨ" },
   },
 }
 

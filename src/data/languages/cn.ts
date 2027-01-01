@@ -4,7 +4,7 @@ const phrases: LanguagePhrases = {
   phrases: {
     hello: { local: "你好", kana: "ニーハオ" },
     thanks: { local: "谢谢", kana: "シエシエ" },
-    excuse: { local: "请问", kana: "チンウェン" },
+    excuse: { local: "不好意思", kana: "ブーハオ イース" },
     sorry: { local: "对不起", kana: "ドゥイブチー" },
     please: { local: "麻烦你", kana: "マーファン ニー" },
     yes: { local: "对", kana: "ドゥイ" },
